@@ -1,0 +1,1718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twine.in.DDU — Connect &amp; Intertwine | DDU IET Engineers</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #FFFBF8;
+      color: #0F172A;
+    }
+    .twine-gradient {
+      background: linear-gradient(135deg, #FF5E62 0%, #FF9966 100%);
+    }
+    .twine-text-gradient {
+      background: linear-gradient(135deg, #FF5E62 0%, #FF9966 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .card-swipe-left {
+      transform: translateX(-70px) rotate(-6deg);
+      opacity: 0;
+    }
+    .card-swipe-right {
+      transform: translateX(70px) rotate(6deg);
+      opacity: 0;
+    }
+    .card-swipe-super {
+      transform: translateY(-50px) scale(1.04);
+      opacity: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-rose-200">
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="fixed bottom-20 md:bottom-6 right-4 z-50 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      // ======================================================================
+      // CONSTANTS & SEED DATA FOR DDU GORAKHPUR IET B.TECH STUDENTS
+      // ======================================================================
+      const BRANCHES = ['CSE', 'IT', 'ECE', 'EE', 'Mechanical', 'Civil'];
+      const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
+      const INTENTS = ['Dating', 'Friends', 'Study/Project Buddy'];
+
+      const INTEREST_TAGS = [
+        'Coding & Hackathons',
+        'DSA & CP',
+        'Anime & Sci-Fi',
+        'Gym & Fitness',
+        'Gaming',
+        'Music & Concerts',
+        'Cafes in Gorakhpur',
+        'Movies',
+        'Photography',
+      ];
+
+      const CAMPUS_PROMPTS = [
+        {
+          key: 'chaiSpot',
+          label: 'Best spot in Gorakhpur/DDU for a coffee or chai break',
+          placeholder: 'e.g., Kulhad chai outside DDU Main Gate or cold coffee at Golghar...',
+        },
+        {
+          key: 'lateNight',
+          label: 'My ideal late-night lab or coding session...',
+          placeholder: 'e.g., Lo-fi beats, Maggi, and debugging React state at 2 AM...',
+        },
+        {
+          key: 'twoTruths',
+          label: 'Two truths and a lie about B.Tech life',
+          placeholder: 'e.g., 1) Cleared viva with zero prep 2) 95% attendance 3) Built a bot in 1 night...',
+        },
+      ];
+
+      const DDU_ICEBREAKERS = [
+        'Chai at DDU Main Gate or cold coffee in Golghar after the 3 PM lab?',
+        'Down to team up for the upcoming Smart India Hackathon?',
+        'Which subject viva is haunting you this semester?',
+        'Ramgarh Tal sunset walk or library DSA grind this weekend?',
+        'Saw your prompt answer — tell me which one is the lie!',
+      ];
+
+      const AVATAR_THEMES = [
+        { id: 'sunset', label: 'Coral Sunset', bg: 'from-[#FF5E62] via-[#FF7B54] to-[#FF9966]' },
+        { id: 'navy', label: 'Deep Navy', bg: 'from-[#0F172A] via-[#1E3A5F] to-[#334155]' },
+        { id: 'ember', label: 'Warm Ember', bg: 'from-[#E11D48] via-[#F43F5E] to-[#FB923C]' },
+        { id: 'twilight', label: 'Campus Dusk', bg: 'from-[#1E293B] via-[#4F46E5] to-[#EC4899]' },
+        { id: 'teal', label: 'Ramgarh Breeze', bg: 'from-[#0F172A] via-[#0D9488] to-[#38BDF8]' },
+        { id: 'amber', label: 'Chai Gold', bg: 'from-[#9A3412] via-[#EA580C] to-[#FBBF24]' },
+      ];
+
+      const DEFAULT_USER = {
+        id: 'me',
+        name: 'Aarav Mishra',
+        email: 'aarav.mishra@ddugu.ac.in',
+        rollNumber: '2201430100042',
+        branch: 'CSE',
+        year: '3rd Year',
+        intent: 'Study/Project Buddy',
+        bio: 'Full-stack builder & caffeine-powered CSE junior at IET DDU. Looking for hackathon teammates, DSA accountability buddies, or someone to explore Gorakhpur cafes with.',
+        avatarUrl: '',
+        avatarTheme: 'sunset',
+        initials: 'AM',
+        verified: true,
+        interests: ['Coding & Hackathons', 'DSA & CP', 'Cafes in Gorakhpur', 'Music & Concerts'],
+        prompts: {
+          chaiSpot: 'Kulhad chai near DDU Main Gate after 4 PM labs, or iced latte in Golghar.',
+          lateNight: 'Dark mode VS Code, synthwave playlist, hot Maggi, and shipping a hackathon prototype before sunrise.',
+          twoTruths: 'Won a 24-hour hackathon on 2 hours of sleep; I have 98% attendance in morning lectures; I fixed a bug during a viva.',
+        },
+        visibility: {
+          discoverable: true,
+          sameBranchOnly: false,
+          showRollBadge: true,
+        },
+      };
+
+      const SEED_PROFILES = [
+        {
+          id: 'u1',
+          name: 'Ananya Srivastava',
+          rollNumber: '2201430100018',
+          branch: 'CSE',
+          year: '3rd Year',
+          intent: 'Dating',
+          verified: true,
+          avatarTheme: 'ember',
+          initials: 'AS',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'IET Block A • 120m away',
+          bio: 'UI/UX enthusiast & Python dev. Always down for deep convos over filter coffee, indie playlists, and sunset walks near Ramgarh Tal.',
+          interests: ['Coding & Hackathons', 'Cafes in Gorakhpur', 'Music & Concerts', 'Photography'],
+          prompts: {
+            chaiSpot: 'Corner table at a quiet Civil Lines cafe with a sketchbook and hazelnut cold coffee.',
+            lateNight: 'Designing Figma prototypes while everyone else argues over semicolons in the lab.',
+            twoTruths: 'Built my first website in 10th grade; I love 8 AM Monday classes; I take way too many golden-hour sky photos.',
+          },
+        },
+        {
+          id: 'u2',
+          name: 'Rohan Verma',
+          rollNumber: '2101430130029',
+          branch: 'IT',
+          year: '4th Year',
+          intent: 'Study/Project Buddy',
+          verified: true,
+          avatarTheme: 'navy',
+          initials: 'RV',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'Central Library • 250m away',
+          bio: 'Final-year IT undergrad grinding LeetCode & System Design for placements. Happy to mentor juniors or partner up on an open-source MERN project.',
+          interests: ['DSA & CP', 'Coding & Hackathons', 'Gym & Fitness', 'Movies'],
+          prompts: {
+            chaiSpot: 'Tapri chai right outside IET gate between mock interviews.',
+            lateNight: 'Solving DP problems on a whiteboard with two friends and way too much black coffee.',
+            twoTruths: 'Solved 500+ DSA problems; Never pulled an all-nighter before exams; Hit a 100kg deadlift last month.',
+          },
+        },
+        {
+          id: 'u3',
+          name: 'Priya Pandey',
+          rollNumber: '2301430310011',
+          branch: 'ECE',
+          year: '2nd Year',
+          intent: 'Friends',
+          verified: true,
+          avatarTheme: 'twilight',
+          initials: 'PP',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'Electronics Lab • 90m away',
+          bio: 'IoT tinkerer, Arduino nerd, and unapologetic anime binge-watcher. Looking for campus friends for tech fests, gaming nights, and Golghar food runs.',
+          interests: ['Anime & Sci-Fi', 'Gaming', 'Coding & Hackathons', 'Music & Concerts'],
+          prompts: {
+            chaiSpot: 'Momos + masala chai near University Chauraha after a long circuits lab.',
+            lateNight: 'Debugging an ESP32 sensor while Attack on Titan OST plays in the background.',
+            twoTruths: 'Accidentally fried 3 breadboards in one week; I hate sci-fi movies; I can speed-run Valorant unrated.',
+          },
+        },
+        {
+          id: 'u4',
+          name: 'Siddharth Tiwari',
+          rollNumber: '2201430400054',
+          branch: 'Mechanical',
+          year: '3rd Year',
+          intent: 'Friends',
+          verified: true,
+          avatarTheme: 'amber',
+          initials: 'ST',
+          avatarUrl: '',
+          likesMe: false,
+          distance: 'Workshop Complex • 300m away',
+          bio: 'CAD modeling, F1 weekends, and early-morning gym sessions. Always up for photography walks around Gorakhpur or building a robotics rover.',
+          interests: ['Gym & Fitness', 'Photography', 'Movies', 'Gaming'],
+          prompts: {
+            chaiSpot: 'Samosa and adrak chai near the campus canteen right after workshop.',
+            lateNight: 'Rendering SolidWorks assemblies and debating Christopher Nolan endings.',
+            twoTruths: 'Can assemble a 3D printer blindfolded; I skip leg day; I once rode 60km just for street chaat.',
+          },
+        },
+        {
+          id: 'u5',
+          name: 'Meera Jaiswal',
+          rollNumber: '2301430100063',
+          branch: 'CSE',
+          year: '2nd Year',
+          intent: 'Dating',
+          verified: true,
+          avatarTheme: 'teal',
+          initials: 'MJ',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'IET Lawn • 60m away',
+          bio: 'Competitive programmer by day, acoustic guitar & movie buff by night. Bonus points if you can explain recursion without crying.',
+          interests: ['DSA & CP', 'Movies', 'Music & Concerts', 'Cafes in Gorakhpur'],
+          prompts: {
+            chaiSpot: 'Window seat at a Golghar cafe when it rains in Gorakhpur.',
+            lateNight: 'Codeforces Div. 2 contest followed by midnight jam sessions on Discord.',
+            twoTruths: 'Reached Specialist on Codeforces; I never drink caffeine; I know every dialogue from 3 Idiots.',
+          },
+        },
+        {
+          id: 'u6',
+          name: 'Kabir Gupta',
+          rollNumber: '2401430200019',
+          branch: 'EE',
+          year: '1st Year',
+          intent: 'Study/Project Buddy',
+          verified: true,
+          avatarTheme: 'sunset',
+          initials: 'KG',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'First-Year Block • 180m away',
+          bio: 'Freshman in Electrical Engineering excited to learn web dev, embedded systems, and survive Engineering Drawing. Looking for seniors & study partners!',
+          interests: ['Coding & Hackathons', 'Gaming', 'Anime & Sci-Fi', 'Photography'],
+          prompts: {
+            chaiSpot: 'IET canteen cutting chai between back-to-back physics tutorials.',
+            lateNight: 'Watching Striver DSA playlists and trying to keep my drafter sheet clean.',
+            twoTruths: 'Built a Discord bot in first semester; I love waking up at 6 AM; I already lost 2 lab manuals.',
+          },
+        },
+        {
+          id: 'u7',
+          name: 'Neha Singh',
+          rollNumber: '2101430000037',
+          branch: 'Civil',
+          year: '4th Year',
+          intent: 'Dating',
+          verified: true,
+          avatarTheme: 'ember',
+          initials: 'NS',
+          avatarUrl: '',
+          likesMe: true,
+          distance: 'DDU Main Lawn • 210m away',
+          bio: 'Structural design nerd with a soft spot for indie cinema, golden-hour campus photography, and spontaneous cafe hopping across Civil Lines.',
+          interests: ['Photography', 'Cafes in Gorakhpur', 'Movies', 'Gym & Fitness'],
+          prompts: {
+            chaiSpot: 'Cold brew at a cozy cafe in Civil Lines or evening tea by Nauka Vihar.',
+            lateNight: 'AutoCAD blueprints, rain outside the hostel window, and old Bollywood acoustics.',
+            twoTruths: 'Sketched the entire DDU campus map; I am scared of heights; I never miss a sunset at Nauka Vihar.',
+          },
+        },
+      ];
+
+      // ======================================================================
+      // STATE MANAGEMENT
+      // ======================================================================
+      function loadUser() {
+        try {
+          const raw = localStorage.getItem('twine_ddu_html_user');
+          return raw ? JSON.parse(raw) : structuredClone(DEFAULT_USER);
+        } catch {
+          return JSON.parse(JSON.stringify(DEFAULT_USER));
+        }
+      }
+
+      function saveUser(u) {
+        try {
+          localStorage.setItem('twine_ddu_html_user', JSON.stringify(u));
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      const state = {
+        isAuthenticated: false,
+        activeTab: 'discover', // discover | matches | profile | safety
+        currentUser: loadUser(),
+        profileDraft: null,
+        profilePreviewMode: false,
+        swipedIds: [],
+        blockedIds: [],
+        reports: [],
+        matches: [
+          {
+            id: 'm_u1',
+            profile: SEED_PROFILES[0],
+            matchedAt: 'Today, 10:15 AM',
+            unread: 1,
+            messages: [
+              {
+                id: 'msg1',
+                sender: 'them',
+                text: 'Hey Aarav! Saw you are in CSE 3rd year too — are you joining the IET Hackathon next weekend?',
+                time: '10:16 AM',
+              },
+            ],
+          },
+          {
+            id: 'm_u2',
+            profile: SEED_PROFILES[1],
+            matchedAt: 'Yesterday',
+            unread: 0,
+            messages: [
+              {
+                id: 'msg2',
+                sender: 'me',
+                text: 'Hey Rohan! Would love to pair up for some System Design & MERN prep.',
+                time: 'Yesterday, 7:40 PM',
+              },
+              {
+                id: 'msg3',
+                sender: 'them',
+                text: 'For sure! Let us catch up at Central Library after the afternoon lab tomorrow.',
+                time: 'Yesterday, 7:52 PM',
+              },
+            ],
+          },
+        ],
+        activeMatchId: 'm_u1',
+        mobileShowChat: false,
+        filters: { branch: 'All', year: 'All', intent: 'All', open: false },
+        authModal: null, // null | 'signup' | 'login'
+        authError: '',
+        newMatchModal: null, // { profile, matchId, isSuper }
+        reportModal: null, // profile
+        isSwiping: false,
+      };
+      state.profileDraft = JSON.parse(JSON.stringify(state.currentUser));
+
+      // ======================================================================
+      // UTILITIES & HELPERS
+      // ======================================================================
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getInitials(name) {
+        return (name || 'IU')
+          .trim()
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+      }
+
+      function getThemeBg(themeId) {
+        const found = AVATAR_THEMES.find((t) => t.id === themeId);
+        return found ? found.bg : AVATAR_THEMES[0].bg;
+      }
+
+      function showToast(message, type = 'success') {
+        const root = document.getElementById('toast-root');
+        if (!root) return;
+        const iconColor = type === 'success' ? 'text-emerald-400' : 'text-amber-400';
+        root.innerHTML = `
+          <div class="animate-pop pointer-events-auto max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 ${iconColor}"></i>
+            <span>${esc(message)}</span>
+          </div>
+        `;
+        if (window.lucide) window.lucide.createIcons();
+        clearTimeout(window.__twineToastTimer);
+        window.__twineToastTimer = setTimeout(() => {
+          if (root) root.innerHTML = '';
+        }, 3200);
+      }
+
+      function getDiscoveryQueue() {
+        const matchedIds = new Set(state.matches.map((m) => m.profile.id));
+        return SEED_PROFILES.filter((p) => {
+          if (state.swipedIds.includes(p.id) || state.blockedIds.includes(p.id) || matchedIds.has(p.id)) {
+            return false;
+          }
+          if (state.currentUser.visibility.sameBranchOnly && p.branch !== state.currentUser.branch) {
+            return false;
+          }
+          if (state.filters.branch !== 'All' && p.branch !== state.filters.branch) return false;
+          if (state.filters.year !== 'All' && p.year !== state.filters.year) return false;
+          if (state.filters.intent !== 'All' && p.intent !== state.filters.intent) return false;
+          return true;
+        });
+      }
+
+      function getTotalUnread() {
+        return state.matches.reduce((sum, m) => sum + (m.unread || 0), 0);
+      }
+
+      function renderLogo(size = 36) {
+        return `
+          <div class="inline-flex items-center gap-2.5 select-none">
+            <div class="relative flex items-center justify-center rounded-xl twine-gradient shadow-md shadow-rose-500/25" style="width:${size}px;height:${size}px;">
+              <svg width="${Math.round(size * 0.68)}" height="${Math.round(size * 0.68)}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M18 30.5C18 30.5 6.5 23.2 6.5 13.8C6.5 9.6 9.7 6.5 13.6 6.5C16.1 6.5 18 8.1 18 9.9" stroke="white" stroke-width="3" stroke-linecap="round"/>
+                <path d="M18 30.5C18 30.5 29.5 23.2 29.5 13.8C29.5 9.6 26.3 6.5 22.4 6.5C19.9 6.5 18 8.1 18 9.9C18 13.2 14.5 15.8 14.5 18.8C14.5 21.2 16.3 22.5 18 22.5C19.7 22.5 21.5 21.2 21.5 18.8" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+                <circle cx="18" cy="18.6" r="2.2" fill="#0F172A"/>
+              </svg>
+            </div>
+            <div class="leading-tight text-left">
+              <span class="font-extrabold tracking-tight text-lg text-slate-900">Twine<span class="text-[#FF5E62]">.in.</span>DDU</span>
+              <span class="block text-[10px] font-semibold uppercase tracking-widest text-slate-500">IET Gorakhpur</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAvatar(profile, sizeClass = 'w-12 h-12 text-base', extraClass = '') {
+        if (profile && profile.avatarUrl) {
+          return `<img src="${esc(profile.avatarUrl)}" alt="${esc(profile.name)}" class="${sizeClass} rounded-2xl object-cover border-2 border-white shadow-sm shrink-0 ${extraClass}" />`;
+        }
+        const bg = getThemeBg(profile && profile.avatarTheme);
+        const initials = (profile && profile.initials) || getInitials(profile && profile.name);
+        return `<div class="${sizeClass} rounded-2xl bg-gradient-to-br ${bg} text-white font-bold flex items-center justify-center shadow-sm border-2 border-white shrink-0 ${extraClass}">${esc(initials)}</div>`;
+      }
+
+      function renderIntentBadge(intent) {
+        const map = {
+          Dating: { cls: 'bg-rose-50 text-rose-600 border-rose-200', icon: 'heart' },
+          Friends: { cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: 'users' },
+          'Study/Project Buddy': { cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', icon: 'code-2' },
+        };
+        const cfg = map[intent] || { cls: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'sparkles' };
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.cls}"><i data-lucide="${cfg.icon}" class="w-3 h-3"></i>${esc(intent)}</span>`;
+      }
+
+      // ======================================================================
+      // VIEW RENDERERS
+      // ======================================================================
+      function renderLanding() {
+        return `
+          <div class="min-h-screen bg-[#FFFBF8]">
+            <header class="sticky top-0 z-30 backdrop-blur-md bg-[#FFFBF8]/85 border-b border-orange-100">
+              <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                ${renderLogo(36)}
+                <div class="flex items-center gap-2 sm:gap-3">
+                  <button data-action="open-auth" data-mode="login" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-slate-950 rounded-xl hover:bg-orange-50 transition">Log In</button>
+                  <button data-action="open-auth" data-mode="signup" class="px-4 py-2 text-sm font-semibold text-white rounded-xl twine-gradient shadow-md shadow-rose-500/20 hover:opacity-95 transition">Join with DDU ID</button>
+                </div>
+              </div>
+            </header>
+
+            <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-20">
+              <div class="grid lg:grid-cols-12 gap-10 items-center">
+                <div class="lg:col-span-7 space-y-6">
+                  <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold tracking-wide">
+                    <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                    Exclusive to DDU Gorakhpur • IET B.Tech Students
+                  </div>
+
+                  <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.08]">
+                    Connect &amp; Intertwine —
+                    <span class="twine-text-gradient">Built for DDU IET Engineers</span>
+                  </h1>
+
+                  <p class="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+                    From late-night hackathon teammates and DSA study partners to chai breaks at Golghar and genuine campus sparks — meet verified B.Tech peers across CSE, IT, ECE, EE, Mechanical, and Civil at Deen Dayal Upadhyay Gorakhpur University.
+                  </p>
+
+                  <div class="flex flex-wrap gap-3 pt-2">
+                    <button data-action="open-auth" data-mode="signup" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl twine-gradient text-white font-bold shadow-lg shadow-rose-500/25 hover:scale-[1.02] active:scale-[0.99] transition">
+                      <i data-lucide="sparkles" class="w-5 h-5"></i>
+                      Verify Campus ID &amp; Join
+                    </button>
+                    <button data-action="launch-demo" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-bold hover:bg-slate-800 transition">
+                      <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                      Launch Instant Demo
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-4 pt-4 max-w-lg">
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                      <div class="text-xl font-extrabold text-slate-900">6</div>
+                      <div class="text-xs text-slate-500 font-medium">IET B.Tech Branches</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                      <div class="text-xl font-extrabold text-[#FF5E62]">100%</div>
+                      <div class="text-xs text-slate-500 font-medium">Roll-No. Verified Feel</div>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                      <div class="text-xl font-extrabold text-slate-900">3 Modes</div>
+                      <div class="text-xs text-slate-500 font-medium">Date • Friends • Study</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-5 relative">
+                  <div class="absolute -inset-4 bg-gradient-to-tr from-[#FF5E62]/20 via-orange-200/25 to-slate-900/10 rounded-[2rem] blur-2xl"></div>
+                  <div class="relative bg-white rounded-3xl border border-orange-100 shadow-2xl shadow-slate-900/10 overflow-hidden">
+                    <div class="h-44 bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#FF5E62] p-6 flex flex-col justify-between text-white">
+                      <div class="flex items-center justify-between">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold">
+                          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-300"></i>
+                          Verified IET Student
+                        </span>
+                        <span class="text-xs font-semibold bg-black/25 px-2.5 py-1 rounded-full">CSE • 3rd Year</span>
+                      </div>
+                      <div class="flex items-end gap-3">
+                        <div class="w-14 h-14 rounded-2xl twine-gradient border-2 border-white flex items-center justify-center font-extrabold text-lg shadow-lg">AS</div>
+                        <div>
+                          <h3 class="text-xl font-extrabold">Ananya Srivastava</h3>
+                          <p class="text-xs text-white/80 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3 h-3"></i> IET Block A • DDU Gorakhpur
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="p-5 space-y-4">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${['Coding & Hackathons', 'Cafes in Gorakhpur', 'Music & Concerts']
+                          .map((t) => `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-rose-700 border border-orange-200/70">${t}</span>`)
+                          .join('')}
+                      </div>
+                      <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Best spot in Gorakhpur/DDU for chai or coffee</div>
+                        <p class="text-sm text-slate-700 font-medium">"Corner table at a quiet Civil Lines cafe with a sketchbook and hazelnut cold coffee."</p>
+                      </div>
+                      <div class="flex items-center justify-center gap-4 pt-1">
+                        <div class="w-11 h-11 rounded-full border border-slate-200 flex items-center justify-center text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></div>
+                        <div class="w-11 h-11 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500"><i data-lucide="star" class="w-5 h-5"></i></div>
+                        <div class="w-12 h-12 rounded-full twine-gradient flex items-center justify-center text-white shadow-md shadow-rose-500/30"><i data-lucide="heart" class="w-5 h-5"></i></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <section class="mt-20 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${[
+                  { icon: 'terminal', color: 'text-[#FF5E62]', title: 'Hackathon & Project Buddies', desc: 'Filter by CSE, IT, ECE, EE, Mechanical, or Civil to build your dream SIH or semester project squad.' },
+                  { icon: 'coffee', color: 'text-amber-600', title: 'DDU & Gorakhpur Prompts', desc: 'Skip awkward "hey" messages with prompts about Golghar cafes, lab stories, and B.Tech truths.' },
+                  { icon: 'heart', color: 'text-rose-500', title: 'Intent-First Matching', desc: 'Clearly signal whether you are here for Dating, Campus Friends, or Study/Project Collaboration.' },
+                  { icon: 'shield', color: 'text-slate-800', title: 'Campus-Safe Controls', desc: 'One-tap block/report, visibility pause, and respectful IET community standards built in.' },
+                ]
+                  .map(
+                    (f) => `
+                  <div class="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition">
+                    <div class="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center mb-3"><i data-lucide="${f.icon}" class="w-5 h-5 ${f.color}"></i></div>
+                    <h3 class="font-bold text-slate-900 mb-1.5">${f.title}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">${f.desc}</p>
+                  </div>`
+                  )
+                  .join('')}
+              </section>
+            </main>
+          </div>
+        `;
+      }
+
+      function renderDiscoverView() {
+        const queue = getDiscoveryQueue();
+        const card = queue[0] || null;
+        const activeFilterCount =
+          (state.filters.branch !== 'All' ? 1 : 0) +
+          (state.filters.year !== 'All' ? 1 : 0) +
+          (state.filters.intent !== 'All' ? 1 : 0);
+
+        const sharedInterests = card
+          ? card.interests.filter((tag) => state.currentUser.interests.includes(tag))
+          : [];
+
+        return `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-extrabold text-slate-900">IET Campus Deck</h1>
+                <p class="text-xs text-slate-500">${queue.length} ${queue.length === 1 ? 'engineer' : 'engineers'} matching your vibe</p>
+              </div>
+              <button data-action="toggle-filters" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                state.filters.open || activeFilterCount > 0
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                Filters
+                ${activeFilterCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-[#FF5E62] text-white text-[10px]">${activeFilterCount}</span>` : ''}
+              </button>
+            </div>
+
+            ${
+              state.filters.open
+                ? `
+              <div class="p-4 rounded-2xl bg-white border border-orange-100 shadow-sm grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Branch</label>
+                  <select data-filter="branch" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 font-medium">
+                    <option value="All" ${state.filters.branch === 'All' ? 'selected' : ''}>All Branches</option>
+                    ${BRANCHES.map((b) => `<option value="${b}" ${state.filters.branch === b ? 'selected' : ''}>${b}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Year</label>
+                  <select data-filter="year" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 font-medium">
+                    <option value="All" ${state.filters.year === 'All' ? 'selected' : ''}>All Years</option>
+                    ${YEARS.map((y) => `<option value="${y}" ${state.filters.year === y ? 'selected' : ''}>${y}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Intent</label>
+                  <select data-filter="intent" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 font-medium">
+                    <option value="All" ${state.filters.intent === 'All' ? 'selected' : ''}>All Intents</option>
+                    ${INTENTS.map((i) => `<option value="${i}" ${state.filters.intent === i ? 'selected' : ''}>${i}</option>`).join('')}
+                  </select>
+                </div>
+              </div>`
+                : ''
+            }
+
+            ${
+              !state.currentUser.visibility.discoverable
+                ? `
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
+                <i data-lucide="eye-off" class="w-4 h-4 shrink-0"></i>
+                Your profile is currently hidden from other students. Turn visibility back on anytime in Safety.
+              </div>`
+                : ''
+            }
+
+            ${
+              card
+                ? `
+              <div id="discovery-card" class="bg-white rounded-3xl border border-orange-100 shadow-xl shadow-slate-900/5 overflow-hidden transition-all duration-300">
+                <div class="relative p-6 bg-gradient-to-br ${getThemeBg(card.avatarTheme)} text-white">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-xs font-semibold">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-300"></i>
+                        IET Verified
+                      </span>
+                      <span class="px-2.5 py-1 rounded-full bg-black/25 backdrop-blur-md text-xs font-semibold">
+                        ${esc(card.branch)} • ${esc(card.year)}
+                      </span>
+                    </div>
+                    <button data-action="open-report" data-profile-id="${esc(card.id)}" title="Report or Block Student" class="p-2 rounded-xl bg-black/20 hover:bg-black/35 text-white/90 transition">
+                      <i data-lucide="flag" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                  <div class="mt-6 flex items-end gap-4">
+                    ${renderAvatar(card, 'w-20 h-20 text-2xl', 'shadow-lg')}
+                    <div class="min-w-0">
+                      <h2 class="text-2xl font-extrabold truncate">${esc(card.name)}</h2>
+                      <p class="text-xs text-white/85 flex items-center gap-1 mt-0.5">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 shrink-0"></i>
+                        ${esc(card.distance)}
+                      </p>
+                      <div class="mt-2">${renderIntentBadge(card.intent)}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-5 sm:p-6 space-y-5">
+                  <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${esc(card.bio)}</p>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Interests</span>
+                      ${
+                        sharedInterests.length > 0
+                          ? `<span class="text-xs font-bold text-[#FF5E62] flex items-center gap-1"><i data-lucide="flame" class="w-3.5 h-3.5"></i>${sharedInterests.length} shared with you</span>`
+                          : ''
+                      }
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      ${card.interests
+                        .map((tag) => {
+                          const shared = sharedInterests.includes(tag);
+                          return `<span class="px-3 py-1 rounded-full text-xs font-semibold border ${
+                            shared
+                              ? 'bg-gradient-to-r from-rose-50 to-orange-50 text-rose-700 border-rose-200'
+                              : 'bg-slate-50 text-slate-600 border-slate-200'
+                          }">${shared ? '✦ ' : ''}${esc(tag)}</span>`;
+                        })
+                        .join('')}
+                    </div>
+                  </div>
+
+                  <div class="space-y-3">
+                    ${CAMPUS_PROMPTS.map((p) => {
+                      const ans = card.prompts && card.prompts[p.key];
+                      if (!ans) return '';
+                      return `
+                        <div class="p-4 rounded-2xl bg-[#FFFBF8] border border-orange-100">
+                          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${esc(p.label)}</div>
+                          <p class="text-sm text-slate-800 font-medium leading-relaxed">${esc(ans)}</p>
+                        </div>`;
+                    }).join('')}
+                  </div>
+
+                  <div class="pt-2 flex items-center justify-center gap-5">
+                    <button data-action="swipe" data-swipe="pass" aria-label="Pass" class="w-14 h-14 rounded-full bg-white border-2 border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-sm">
+                      <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                    <button data-action="swipe" data-swipe="super" aria-label="Super Like" class="w-12 h-12 rounded-full bg-amber-50 border-2 border-amber-200 text-amber-500 hover:bg-amber-100 hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-sm">
+                      <i data-lucide="star" class="w-5 h-5"></i>
+                    </button>
+                    <button data-action="swipe" data-swipe="like" aria-label="Like" class="w-16 h-16 rounded-full twine-gradient text-white hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-lg shadow-rose-500/30">
+                      <i data-lucide="heart" class="w-7 h-7"></i>
+                    </button>
+                  </div>
+
+                  <div class="text-center text-[11px] text-slate-400 hidden sm:block">
+                    Tip: Use <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">←</kbd> Pass,
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">↑</kbd> Super-Twine,
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">→</kbd> Like
+                  </div>
+                </div>
+              </div>`
+                : `
+              <div class="p-10 rounded-3xl bg-white border border-orange-100 shadow-sm text-center space-y-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-orange-50 flex items-center justify-center text-[#FF5E62]">
+                  <i data-lucide="compass" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-slate-900">You've seen everyone in this filter!</h3>
+                <p class="text-sm text-slate-500 max-w-sm mx-auto">
+                  Broaden your branch, year, or intent filters — or refresh the demo deck to explore fellow DDU IET profiles again.
+                </p>
+                <button data-action="reset-deck" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                  Refresh Campus Deck
+                </button>
+              </div>`
+            }
+          </div>
+        `;
+      }
+
+      function renderMatchesChatView() {
+        if (state.matches.length === 0) {
+          return `
+            <div class="max-w-xl mx-auto p-10 rounded-3xl bg-white border border-orange-100 text-center space-y-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 flex items-center justify-center text-[#FF5E62]">
+                <i data-lucide="message-circle" class="w-7 h-7"></i>
+              </div>
+              <h2 class="text-xl font-extrabold text-slate-900">No matches yet</h2>
+              <p class="text-sm text-slate-500">Swipe through the IET Campus Deck to connect with study buddies, hackathon teammates, and campus matches.</p>
+              <button data-action="nav" data-tab="discover" class="px-5 py-2.5 rounded-xl twine-gradient text-white text-sm font-bold">Explore Campus Deck</button>
+            </div>`;
+        }
+
+        const activeMatch = state.matches.find((m) => m.id === state.activeMatchId) || state.matches[0];
+
+        return `
+          <div class="bg-white rounded-3xl border border-orange-100 shadow-sm overflow-hidden grid md:grid-cols-12 min-h-[560px] max-h-[75vh]">
+            <div class="md:col-span-4 border-r border-slate-100 flex flex-col ${state.mobileShowChat ? 'hidden md:flex' : 'flex'}">
+              <div class="p-4 border-b border-slate-100">
+                <h2 class="font-extrabold text-slate-900">Mutual Twines (${state.matches.length})</h2>
+                <p class="text-xs text-slate-500">Verified IET DDU connections</p>
+              </div>
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                ${state.matches
+                  .map((m) => {
+                    const last = m.messages[m.messages.length - 1];
+                    const selected = activeMatch && activeMatch.id === m.id;
+                    return `
+                      <button data-action="select-match" data-match-id="${esc(m.id)}" class="w-full p-3.5 text-left flex items-center gap-3 transition ${
+                        selected ? 'bg-rose-50/70' : 'hover:bg-slate-50'
+                      }">
+                        <div class="relative">
+                          ${renderAvatar(m.profile, 'w-12 h-12 text-sm')}
+                          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-slate-900 truncate">${esc(m.profile.name)}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">${esc(last ? last.time : m.matchedAt)}</span>
+                          </div>
+                          <div class="text-[11px] font-semibold text-slate-500">${esc(m.profile.branch)} • ${esc(m.profile.year)}</div>
+                          <p class="text-xs text-slate-600 truncate mt-0.5">${esc(last ? last.text : 'Say hello!')}</p>
+                        </div>
+                        ${
+                          m.unread > 0
+                            ? `<span class="w-5 h-5 rounded-full bg-[#FF5E62] text-white text-[11px] font-bold flex items-center justify-center shrink-0">${m.unread}</span>`
+                            : ''
+                        }
+                      </button>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="md:col-span-8 flex flex-col bg-[#FFFBF8]/50 ${state.mobileShowChat ? 'flex' : 'hidden md:flex'}">
+              ${
+                activeMatch
+                  ? `
+                <div class="p-4 bg-white border-b border-slate-100 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <button data-action="mobile-chat-back" class="md:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-600">
+                      <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                    ${renderAvatar(activeMatch.profile, 'w-10 h-10 text-xs')}
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <h3 class="font-bold text-sm text-slate-900 truncate">${esc(activeMatch.profile.name)}</h3>
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+                      </div>
+                      <p class="text-xs text-slate-500">${esc(activeMatch.profile.branch)} • ${esc(activeMatch.profile.year)} • ${esc(activeMatch.profile.intent)}</p>
+                    </div>
+                  </div>
+                  <button data-action="open-report" data-profile-id="${esc(activeMatch.profile.id)}" title="Report or Block" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                  </button>
+                </div>
+
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+                  ${activeMatch.messages
+                    .map((msg) => {
+                      if (msg.sender === 'system') {
+                        return `<div class="text-center my-2"><span class="inline-block px-3 py-1 rounded-full bg-orange-100/70 text-rose-700 text-xs font-semibold">${esc(msg.text)}</span></div>`;
+                      }
+                      const isMe = msg.sender === 'me';
+                      return `
+                        <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+                          <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm ${
+                            isMe
+                              ? 'twine-gradient text-white rounded-br-sm'
+                              : 'bg-white border border-slate-200/80 text-slate-800 rounded-bl-sm'
+                          }">
+                            <p>${esc(msg.text)}</p>
+                            <span class="block text-[10px] mt-1 ${isMe ? 'text-white/75 text-right' : 'text-slate-400'}">${esc(msg.time)}</span>
+                          </div>
+                        </div>`;
+                    })
+                    .join('')}
+                </div>
+
+                <div class="px-4 py-2 bg-white/80 border-t border-slate-100">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1">
+                    <i data-lucide="sparkles" class="w-3 h-3 text-[#FF5E62]"></i>
+                    Quick DDU / IET Icebreakers
+                  </div>
+                  <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    ${DDU_ICEBREAKERS.map(
+                      (p) => `<button type="button" data-action="send-icebreaker" data-text="${esc(p)}" class="shrink-0 px-3 py-1.5 rounded-full bg-orange-50 hover:bg-orange-100 text-rose-700 text-xs font-medium border border-orange-200/70 transition">${esc(p)}</button>`
+                    ).join('')}
+                  </div>
+                </div>
+
+                <form id="chat-form" class="p-3 bg-white border-t border-slate-100 flex items-center gap-2">
+                  <input id="chat-input" type="text" placeholder="Message ${esc(activeMatch.profile.name.split(' ')[0])}..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#FF5E62]/30 border border-transparent focus:border-[#FF5E62]" />
+                  <button type="submit" class="p-2.5 rounded-xl twine-gradient text-white shadow-sm hover:opacity-95 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                  </button>
+                </form>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProfileBuilderView() {
+        const form = state.profileDraft;
+        let score = 30;
+        if ((form.bio || '').trim().length > 20) score += 20;
+        if ((form.interests || []).length >= 3) score += 20;
+        if ((form.prompts.chaiSpot || '').trim()) score += 10;
+        if ((form.prompts.lateNight || '').trim()) score += 10;
+        if ((form.prompts.twoTruths || '').trim()) score += 10;
+        score = Math.min(100, score);
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-xl font-extrabold text-slate-900">Your IET Engineering Profile</h1>
+                <p class="text-xs text-slate-500">Profile strength: <span class="font-bold text-[#FF5E62]">${score}%</span></p>
+              </div>
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                <button type="button" data-action="profile-mode" data-mode="edit" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${!state.profilePreviewMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Edit Profile</button>
+                <button type="button" data-action="profile-mode" data-mode="preview" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${state.profilePreviewMode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">Live Card Preview</button>
+              </div>
+            </div>
+
+            ${
+              state.profilePreviewMode
+                ? `
+              <div class="max-w-lg mx-auto bg-white rounded-3xl border border-orange-100 shadow-lg overflow-hidden">
+                <div class="p-6 bg-gradient-to-br ${getThemeBg(form.avatarTheme)} text-white">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold inline-flex items-center gap-1">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-300"></i>
+                      Roll: ${esc(form.rollNumber)}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-black/25 text-xs font-semibold">${esc(form.branch)} • ${esc(form.year)}</span>
+                  </div>
+                  <div class="mt-5 flex items-end gap-4">
+                    ${renderAvatar(form, 'w-20 h-20 text-2xl')}
+                    <div>
+                      <h2 class="text-2xl font-extrabold">${esc(form.name)}</h2>
+                      <div class="mt-1.5">${renderIntentBadge(form.intent)}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-6 space-y-4">
+                  <p class="text-sm text-slate-700 leading-relaxed">${esc(form.bio)}</p>
+                  <div class="flex flex-wrap gap-2">
+                    ${form.interests.map((tag) => `<span class="px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">${esc(tag)}</span>`).join('')}
+                  </div>
+                  <div class="space-y-3">
+                    ${CAMPUS_PROMPTS.map((p) =>
+                      form.prompts[p.key]
+                        ? `<div class="p-3.5 rounded-2xl bg-[#FFFBF8] border border-orange-100"><div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">${esc(p.label)}</div><p class="text-sm text-slate-800 font-medium">${esc(form.prompts[p.key])}</p></div>`
+                        : ''
+                    ).join('')}
+                  </div>
+                </div>
+              </div>`
+                : `
+              <form id="profile-form" class="bg-white rounded-3xl border border-orange-100 shadow-sm p-6 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-5 pb-5 border-b border-slate-100">
+                  <div class="relative w-fit">
+                    ${renderAvatar(form, 'w-24 h-24 text-3xl')}
+                    <label class="absolute -bottom-2 -right-2 p-2 rounded-xl bg-slate-900 text-white cursor-pointer hover:bg-slate-800 shadow-md transition">
+                      <i data-lucide="camera" class="w-4 h-4"></i>
+                      <input id="avatar-upload" type="file" accept="image/*" class="hidden" />
+                    </label>
+                  </div>
+                  <div class="space-y-2 flex-1">
+                    <div class="text-sm font-bold text-slate-900">Profile Photo or Campus Gradient</div>
+                    <p class="text-xs text-slate-500">Upload a photo or pick a signature card gradient below.</p>
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                      ${AVATAR_THEMES.map(
+                        (t) => `<button type="button" data-action="pick-theme" data-theme="${t.id}" title="${t.label}" class="w-7 h-7 rounded-full bg-gradient-to-br ${t.bg} transition ${form.avatarTheme === t.id && !form.avatarUrl ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : ''}"></button>`
+                      ).join('')}
+                      ${
+                        form.avatarUrl
+                          ? `<button type="button" data-action="clear-avatar" class="text-xs font-semibold text-rose-600 hover:underline ml-2">Remove photo</button>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                    <input data-profile-field="name" type="text" value="${esc(form.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">DDU Roll Number (Verified)</label>
+                    <input data-profile-field="rollNumber" type="text" value="${esc(form.rollNumber)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono bg-slate-50" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">B.Tech Branch</label>
+                    <select data-profile-field="branch" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                      ${BRANCHES.map((b) => `<option value="${b}" ${form.branch === b ? 'selected' : ''}>${b}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Academic Year</label>
+                    <select data-profile-field="year" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                      ${YEARS.map((y) => `<option value="${y}" ${form.year === y ? 'selected' : ''}>${y}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">Connection Intent</label>
+                  <div class="grid grid-cols-3 gap-2.5">
+                    ${INTENTS.map(
+                      (i) => `<button type="button" data-action="pick-intent" data-intent="${esc(i)}" class="py-2.5 px-3 rounded-xl text-xs font-bold border transition ${form.intent === i ? 'bg-rose-50 border-[#FF5E62] text-[#FF5E62]' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">${esc(i)}</button>`
+                    ).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Bio</label>
+                  <textarea data-profile-field="bio" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm resize-none" placeholder="Tell fellow IET engineers about your projects, vibe, or weekend plans...">${esc(form.bio)}</textarea>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-2">Campus &amp; Engineering Interests (${form.interests.length} selected)</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${INTEREST_TAGS.map((tag) => {
+                      const sel = form.interests.includes(tag);
+                      return `<button type="button" data-action="toggle-interest" data-tag="${esc(tag)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${
+                        sel ? 'twine-gradient text-white border-transparent shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }">${sel ? '✓ ' : '+ '}${esc(tag)}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="space-y-4">
+                  <h3 class="text-sm font-extrabold text-slate-900">Engineering Vibe Prompts</h3>
+                  ${CAMPUS_PROMPTS.map(
+                    (p) => `
+                    <div>
+                      <label class="block text-xs font-bold text-slate-600 mb-1">${esc(p.label)}</label>
+                      <textarea data-prompt-key="${p.key}" rows="2" placeholder="${esc(p.placeholder)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm resize-none">${esc(form.prompts[p.key] || '')}</textarea>
+                    </div>`
+                  ).join('')}
+                </div>
+
+                <div class="flex justify-end pt-2">
+                  <button type="submit" class="px-6 py-3 rounded-2xl twine-gradient text-white font-bold shadow-md shadow-rose-500/25 hover:opacity-95 transition flex items-center gap-2">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    Save Profile Changes
+                  </button>
+                </div>
+              </form>`
+            }
+          </div>
+        `;
+      }
+
+      function renderSafetyView() {
+        const vis = state.currentUser.visibility;
+        const blockedProfiles = SEED_PROFILES.filter((p) => state.blockedIds.includes(p.id));
+        const toggles = [
+          { key: 'discoverable', title: 'Show my profile in IET Discovery', desc: 'Pause this anytime during exams or mid-sems without losing your existing matches.' },
+          { key: 'sameBranchOnly', title: `Only show students from my branch (${state.currentUser.branch})`, desc: 'Focus your discovery feed strictly on peers inside your B.Tech branch.' },
+          { key: 'showRollBadge', title: 'Display Verified IET Badge', desc: 'Shows other students your roll number has been verified without exposing full digits.' },
+        ];
+
+        return `
+          <div class="max-w-3xl mx-auto space-y-6">
+            <div>
+              <h1 class="text-xl font-extrabold text-slate-900">Safety &amp; DDU Campus Guidelines</h1>
+              <p class="text-xs text-slate-500">You stay in complete control of your visibility and connections.</p>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-orange-100 p-6 space-y-4 shadow-sm">
+              <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="eye" class="w-4 h-4 text-[#FF5E62]"></i>
+                Privacy &amp; Visibility Controls
+              </h2>
+              ${toggles
+                .map(
+                  (t) => `
+                <div class="flex items-center justify-between gap-4 py-2 border-b border-slate-100 last:border-0">
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">${esc(t.title)}</div>
+                    <div class="text-xs text-slate-500">${esc(t.desc)}</div>
+                  </div>
+                  <button type="button" data-action="toggle-visibility" data-vis-key="${t.key}" class="w-12 h-7 rounded-full transition p-1 shrink-0 ${vis[t.key] ? 'bg-[#FF5E62]' : 'bg-slate-200'}">
+                    <div class="w-5 h-5 rounded-full bg-white shadow transition-transform ${vis[t.key] ? 'translate-x-5' : 'translate-x-0'}"></div>
+                  </button>
+                </div>`
+                )
+                .join('')}
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-3xl p-6 space-y-4 shadow-lg">
+              <div class="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                <i data-lucide="shield" class="w-4 h-4"></i>
+                DDU IET Campus Community Pledge
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4 text-sm">
+                ${[
+                  { title: '1. Genuine IET Students Only', body: 'Use your real name, branch, and roll number. Impersonation or fake profiles lead to immediate removal.' },
+                  { title: '2. Respect & Consent First', body: 'Whether dating, making friends, or teaming up for a project, respect boundaries and accept "no" gracefully.' },
+                  { title: '3. Safe Public Meetups', body: 'Meet first in public campus or Gorakhpur spots like the Central Library, IET Lawn, or Golghar cafes.' },
+                  { title: '4. Zero Harassment Tolerance', body: 'Use the flag icon on any card or chat to instantly block and report spam, bullying, or inappropriate messages.' },
+                ]
+                  .map(
+                    (r) => `<div class="p-4 rounded-2xl bg-white/5 border border-white/10"><div class="font-bold text-white mb-1">${r.title}</div><p class="text-xs text-slate-300 leading-relaxed">${r.body}</p></div>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="bg-white rounded-3xl border border-orange-100 p-5 space-y-3">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <i data-lucide="ban" class="w-4 h-4 text-slate-500"></i>
+                  Blocked Accounts (${blockedProfiles.length})
+                </h3>
+                ${
+                  blockedProfiles.length === 0
+                    ? `<p class="text-xs text-slate-500">You haven't blocked anyone.</p>`
+                    : `<div class="space-y-2">${blockedProfiles
+                        .map(
+                          (p) => `
+                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+                          <div>
+                            <div class="text-xs font-bold text-slate-800">${esc(p.name)}</div>
+                            <div class="text-[11px] text-slate-500">${esc(p.branch)} • ${esc(p.year)}</div>
+                          </div>
+                          <button data-action="unblock" data-profile-id="${esc(p.id)}" class="text-xs font-bold text-[#FF5E62] hover:underline">Unblock</button>
+                        </div>`
+                        )
+                        .join('')}</div>`
+                }
+              </div>
+
+              <div class="bg-white rounded-3xl border border-orange-100 p-5 space-y-3">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <i data-lucide="flag" class="w-4 h-4 text-rose-500"></i>
+                  Submitted Reports (${state.reports.length})
+                </h3>
+                ${
+                  state.reports.length === 0
+                    ? `<p class="text-xs text-slate-500">No reports filed. Use the flag icon on any card or chat if needed.</p>`
+                    : `<div class="space-y-2">${state.reports
+                        .map(
+                          (r) => `
+                        <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100">
+                          <div class="flex items-center justify-between text-xs font-bold text-rose-900">
+                            <span>${esc(r.targetName)}</span>
+                            <span class="text-[10px] font-medium text-rose-600">${esc(r.createdAt)}</span>
+                          </div>
+                          <div class="text-[11px] text-rose-700 mt-0.5">${esc(r.reason)}</div>
+                        </div>`
+                        )
+                        .join('')}</div>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderAppShell() {
+        const unread = getTotalUnread();
+        const tabs = [
+          { id: 'discover', label: 'Discover', mobileLabel: 'Discover', icon: 'compass' },
+          { id: 'matches', label: 'Matches & Chat', mobileLabel: 'Chat', icon: 'message-circle', badge: unread },
+          { id: 'profile', label: 'My Profile', mobileLabel: 'Profile', icon: 'user' },
+          { id: 'safety', label: 'Safety', mobileLabel: 'Safety', icon: 'shield' },
+        ];
+
+        let bodyHtml = '';
+        if (state.activeTab === 'discover') bodyHtml = renderDiscoverView();
+        else if (state.activeTab === 'matches') bodyHtml = renderMatchesChatView();
+        else if (state.activeTab === 'profile') bodyHtml = renderProfileBuilderView();
+        else if (state.activeTab === 'safety') bodyHtml = renderSafetyView();
+
+        return `
+          <div class="min-h-screen bg-[#FFFBF8] pb-20 md:pb-8">
+            <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-orange-100">
+              <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <button data-action="nav" data-tab="discover">${renderLogo(34)}</button>
+
+                <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-2xl">
+                  ${tabs
+                    .map((t) => {
+                      const active = state.activeTab === t.id;
+                      return `
+                        <button data-action="nav" data-tab="${t.id}" class="relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                          active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                        }">
+                          <i data-lucide="${t.icon}" class="w-4 h-4 ${active ? 'text-[#FF5E62]' : ''}"></i>
+                          ${t.label}
+                          ${t.badge > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#FF5E62] text-white">${t.badge}</span>` : ''}
+                        </button>`;
+                    })
+                    .join('')}
+                </nav>
+
+                <div class="flex items-center gap-2.5">
+                  <button data-action="nav" data-tab="profile" class="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-orange-50/80 border border-orange-200/70 hover:bg-orange-100/60 transition">
+                    ${renderAvatar(state.currentUser, 'w-7 h-7 text-xs', '!rounded-full')}
+                    <div class="text-left leading-tight">
+                      <div class="text-xs font-bold text-slate-900">${esc(state.currentUser.name.split(' ')[0])}</div>
+                      <div class="text-[10px] font-semibold text-slate-500">${esc(state.currentUser.branch)} • ${esc(state.currentUser.year)}</div>
+                    </div>
+                  </button>
+                  <button data-action="logout" title="Sign Out" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-5">${bodyHtml}</main>
+
+            <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-orange-100 px-2 py-1.5">
+              <div class="grid grid-cols-4 gap-1">
+                ${tabs
+                  .map((t) => {
+                    const active = state.activeTab === t.id;
+                    return `
+                      <button data-action="nav" data-tab="${t.id}" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+                        active ? 'text-[#FF5E62] bg-rose-50/70' : 'text-slate-500'
+                      }">
+                        <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+                        <span class="text-[11px] font-semibold mt-0.5">${t.mobileLabel}</span>
+                        ${t.badge > 0 ? `<span class="absolute top-1 right-4 w-4 h-4 text-[10px] font-bold rounded-full bg-[#FF5E62] text-white flex items-center justify-center">${t.badge}</span>` : ''}
+                      </button>`;
+                  })
+                  .join('')}
+              </div>
+            </nav>
+          </div>
+        `;
+      }
+
+      function renderModals() {
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+
+        if (state.authModal) {
+          const isSignup = state.authModal === 'signup';
+          root.innerHTML = `
+            <div class="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+              <div class="animate-pop w-full max-w-md bg-white rounded-3xl shadow-2xl border border-orange-100 overflow-hidden my-auto">
+                <div class="p-6 pb-4 flex items-center justify-between border-b border-slate-100">
+                  <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">${isSignup ? 'Verify Your IET Identity' : 'Welcome Back to Twine'}</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">${isSignup ? 'DDU Gorakhpur B.Tech students only' : 'Sign in with your DDU student credentials'}</p>
+                  </div>
+                  <button data-action="close-modal" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <form id="auth-form" class="p-6 space-y-4">
+                  ${
+                    state.authError
+                      ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>${esc(state.authError)}</div>`
+                      : ''
+                  }
+
+                  ${
+                    isSignup
+                      ? `
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                      <input name="name" type="text" placeholder="e.g., Aarav Mishra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5E62]/30" />
+                    </div>`
+                      : ''
+                  }
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">College Email</label>
+                    <input name="email" type="email" placeholder="name@ddugu.ac.in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5E62]/30" />
+                  </div>
+
+                  ${
+                    isSignup
+                      ? `
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">DDU / IET Roll Number <span class="text-emerald-600 font-semibold">(Verification)</span></label>
+                      <input name="rollNumber" type="text" placeholder="e.g., 2201430100042" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#FF5E62]/30" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">B.Tech Branch</label>
+                        <select name="branch" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                          ${BRANCHES.map((b) => `<option value="${b}">${b}</option>`).join('')}
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                        <select name="year" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                          ${YEARS.map((y) => `<option value="${y}" ${y === '3rd Year' ? 'selected' : ''}>${y}</option>`).join('')}
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-bold text-slate-700 mb-1">Looking For</label>
+                      <select name="intent" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                        ${INTENTS.map((i) => `<option value="${i}">${i}</option>`).join('')}
+                      </select>
+                    </div>`
+                      : ''
+                  }
+
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                    <input name="password" type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5E62]/30" />
+                  </div>
+
+                  <button type="submit" class="w-full py-3 rounded-2xl twine-gradient text-white font-bold shadow-md shadow-rose-500/25 hover:opacity-95 transition">
+                    ${isSignup ? 'Create Verified Profile' : 'Sign In'}
+                  </button>
+
+                  <p class="text-center text-xs text-slate-500">
+                    ${isSignup ? 'Already have an account?' : 'New to Twine.in.DDU?'}
+                    <button type="button" data-action="open-auth" data-mode="${isSignup ? 'login' : 'signup'}" class="font-bold text-[#FF5E62] hover:underline ml-1">
+                      ${isSignup ? 'Log In' : 'Sign Up'}
+                    </button>
+                  </p>
+                </form>
+              </div>
+            </div>`;
+          return;
+        }
+
+        if (state.newMatchModal) {
+          const { profile, matchId, isSuper } = state.newMatchModal;
+          root.innerHTML = `
+            <div class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div class="animate-pop w-full max-w-md bg-white rounded-3xl overflow-hidden shadow-2xl border border-orange-100">
+                <div class="bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#FF5E62] p-7 text-center text-white">
+                  <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold mb-3">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                    ${isSuper ? 'Super-Twine Match!' : "It's a Mutual Twine!"}
+                  </div>
+                  <h2 class="text-3xl font-extrabold tracking-tight">You Intertwined!</h2>
+                  <p class="text-sm text-white/85 mt-1">You and ${esc(profile.name)} both want to connect at IET DDU.</p>
+                  <div class="flex items-center justify-center gap-4 mt-6">
+                    ${renderAvatar(state.currentUser, 'w-20 h-20 text-2xl', '!rounded-full ring-4 ring-white/30')}
+                    <div class="w-10 h-10 rounded-full bg-white text-[#FF5E62] flex items-center justify-center shadow-lg"><i data-lucide="heart" class="w-5 h-5"></i></div>
+                    ${renderAvatar(profile, 'w-20 h-20 text-2xl', '!rounded-full ring-4 ring-white/30')}
+                  </div>
+                </div>
+                <div class="p-6 space-y-3">
+                  <button data-action="go-match-chat" data-match-id="${esc(matchId)}" class="w-full py-3.5 rounded-2xl twine-gradient text-white font-bold shadow-md shadow-rose-500/25 hover:opacity-95 transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    Send an IET Icebreaker
+                  </button>
+                  <button data-action="close-modal" class="w-full py-3 rounded-2xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition">Keep Discovering</button>
+                </div>
+              </div>
+            </div>`;
+          return;
+        }
+
+        if (state.reportModal) {
+          const p = state.reportModal;
+          const reasons = [
+            'Fake or non-DDU student profile',
+            'Harassment or disrespectful messages',
+            'Spam or off-campus promotion',
+            'Inappropriate bio or photo',
+          ];
+          root.innerHTML = `
+            <div class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div class="animate-pop w-full max-w-md bg-white rounded-3xl shadow-2xl border border-orange-100 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                  <h3 class="font-extrabold text-slate-900 flex items-center gap-2"><i data-lucide="shield" class="w-4 h-4 text-rose-500"></i>Safety Action: ${esc(p.name)}</h3>
+                  <button data-action="close-modal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <form id="report-form" class="p-5 space-y-4">
+                  <div class="space-y-2">
+                    <label class="block text-xs font-bold text-slate-700">Reason for reporting</label>
+                    ${reasons
+                      .map(
+                        (r, idx) => `
+                      <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer hover:bg-rose-50/40">
+                        <input type="radio" name="reason" value="${esc(r)}" ${idx === 0 ? 'checked' : ''} class="accent-[#FF5E62]" />
+                        ${esc(r)}
+                      </label>`
+                      )
+                      .join('')}
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Additional notes (optional)</label>
+                    <textarea name="details" rows="2" placeholder="Share context for campus moderators..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs resize-none"></textarea>
+                  </div>
+                  <div class="flex flex-col gap-2 pt-1">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition">Submit Report &amp; Block User</button>
+                    <button type="button" data-action="block-only" data-profile-id="${esc(p.id)}" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">Just Block Without Reporting</button>
+                  </div>
+                </form>
+              </div>
+            </div>`;
+          return;
+        }
+
+        root.innerHTML = '';
+      }
+
+      // ======================================================================
+      // MAIN RENDER & EVENT WIRING
+      // ======================================================================
+      function render() {
+        const app = document.getElementById('app');
+        app.innerHTML = state.isAuthenticated ? renderAppShell() : renderLanding();
+        renderModals();
+        if (window.lucide) window.lucide.createIcons();
+
+        // Scroll chat to bottom if visible
+        const chatBox = document.getElementById('chat-messages');
+        if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      function handleSwipe(action) {
+        const queue = getDiscoveryQueue();
+        const card = queue[0];
+        if (!card || state.isSwiping) return;
+        state.isSwiping = true;
+
+        const el = document.getElementById('discovery-card');
+        if (el) {
+          el.classList.add(action === 'pass' ? 'card-swipe-left' : action === 'super' ? 'card-swipe-super' : 'card-swipe-right');
+        }
+
+        setTimeout(() => {
+          state.swipedIds.push(card.id);
+          state.isSwiping = false;
+
+          if (action === 'like' || action === 'super') {
+            const isMutual = card.likesMe || action === 'super';
+            if (isMutual) {
+              const newMatch = {
+                id: 'm_' + card.id + '_' + Date.now(),
+                profile: card,
+                matchedAt: 'Just now',
+                unread: 0,
+                messages: [
+                  {
+                    id: 'sys_' + Date.now(),
+                    sender: 'system',
+                    text:
+                      action === 'super'
+                        ? `You Super-Twined with ${card.name}! Send an IET icebreaker below.`
+                        : `You and ${card.name} intertwined! Say hi.`,
+                    time: 'Just now',
+                  },
+                ],
+              };
+              state.matches.unshift(newMatch);
+              state.newMatchModal = { profile: card, matchId: newMatch.id, isSuper: action === 'super' };
+            } else {
+              showToast(`Liked ${card.name}! You'll be notified if they twine back.`, 'info');
+            }
+          } else {
+            showToast(`Passed on ${card.name}`, 'info');
+          }
+          render();
+        }, 250);
+      }
+
+      function sendMessage(matchId, text) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+        const match = state.matches.find((m) => m.id === matchId);
+        if (!match) return;
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        match.messages.push({ id: 'msg_' + Date.now(), sender: 'me', text: clean, time });
+        match.unread = 0;
+        render();
+
+        const replies = [
+          'Haha love that! Let us definitely meet near the IET Lawn or Central Library after classes.',
+          'Sounds like a plan! Which lab slot are you free during tomorrow?',
+          'Count me in! I will bring my laptop and we can grab kulhad chai on the way.',
+          'Wait, that is actually hilarious — B.Tech life at DDU really hits different.',
+        ];
+        const replyText = replies[Math.floor(Math.random() * replies.length)];
+        setTimeout(() => {
+          const target = state.matches.find((m) => m.id === matchId);
+          if (!target) return;
+          const rTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          target.messages.push({ id: 'rep_' + Date.now(), sender: 'them', text: replyText, time: rTime });
+          if (!(state.activeTab === 'matches' && state.activeMatchId === matchId)) {
+            target.unread = (target.unread || 0) + 1;
+          }
+          render();
+        }, 1100);
+      }
+
+      function blockUser(profileId) {
+        const p = SEED_PROFILES.find((u) => u.id === profileId);
+        if (!state.blockedIds.includes(profileId)) state.blockedIds.push(profileId);
+        state.matches = state.matches.filter((m) => m.profile.id !== profileId);
+        state.reportModal = null;
+        showToast(`${p ? p.name : 'Student'} has been blocked and removed from your feed.`, 'info');
+        render();
+      }
+
+      // Global click delegation
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'open-auth') {
+          state.authError = '';
+          state.authModal = btn.dataset.mode;
+          render();
+        } else if (action === 'close-modal') {
+          state.authModal = null;
+          state.newMatchModal = null;
+          state.reportModal = null;
+          render();
+        } else if (action === 'launch-demo') {
+          state.isAuthenticated = true;
+          showToast('Welcome to Twine.in.DDU Demo! Exploring as Aarav (CSE 3rd Yr).', 'success');
+          render();
+        } else if (action === 'logout') {
+          state.isAuthenticated = false;
+          showToast('Signed out of Twine.in.DDU', 'info');
+          render();
+        } else if (action === 'nav') {
+          state.activeTab = btn.dataset.tab;
+          if (state.activeTab === 'profile') {
+            state.profileDraft = JSON.parse(JSON.stringify(state.currentUser));
+          }
+          render();
+        } else if (action === 'toggle-filters') {
+          state.filters.open = !state.filters.open;
+          render();
+        } else if (action === 'swipe') {
+          handleSwipe(btn.dataset.swipe);
+        } else if (action === 'reset-deck') {
+          state.swipedIds = [];
+          state.filters.branch = 'All';
+          state.filters.year = 'All';
+          state.filters.intent = 'All';
+          showToast('Discovery deck refreshed with fellow IET students!', 'success');
+          render();
+        } else if (action === 'select-match') {
+          state.activeMatchId = btn.dataset.matchId;
+          const m = state.matches.find((item) => item.id === state.activeMatchId);
+          if (m) m.unread = 0;
+          state.mobileShowChat = true;
+          render();
+        } else if (action === 'mobile-chat-back') {
+          state.mobileShowChat = false;
+          render();
+        } else if (action === 'send-icebreaker') {
+          sendMessage(state.activeMatchId, btn.dataset.text);
+        } else if (action === 'go-match-chat') {
+          state.activeMatchId = btn.dataset.matchId;
+          state.newMatchModal = null;
+          state.activeTab = 'matches';
+          state.mobileShowChat = true;
+          render();
+        } else if (action === 'profile-mode') {
+          state.profilePreviewMode = btn.dataset.mode === 'preview';
+          render();
+        } else if (action === 'pick-theme') {
+          state.profileDraft.avatarTheme = btn.dataset.theme;
+          state.profileDraft.avatarUrl = '';
+          render();
+        } else if (action === 'clear-avatar') {
+          state.profileDraft.avatarUrl = '';
+          render();
+        } else if (action === 'pick-intent') {
+          state.profileDraft.intent = btn.dataset.intent;
+          render();
+        } else if (action === 'toggle-interest') {
+          const tag = btn.dataset.tag;
+          const list = state.profileDraft.interests;
+          state.profileDraft.interests = list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag];
+          render();
+        } else if (action === 'toggle-visibility') {
+          const k = btn.dataset.visKey;
+          state.currentUser.visibility[k] = !state.currentUser.visibility[k];
+          saveUser(state.currentUser);
+          showToast('Visibility preferences saved.', 'success');
+          render();
+        } else if (action === 'open-report') {
+          const p = SEED_PROFILES.find((u) => u.id === btn.dataset.profileId);
+          if (p) {
+            state.reportModal = p;
+            render();
+          }
+        } else if (action === 'block-only') {
+          blockUser(btn.dataset.profileId);
+        } else if (action === 'unblock') {
+          state.blockedIds = state.blockedIds.filter((id) => id !== btn.dataset.profileId);
+          showToast('User unblocked.', 'success');
+          render();
+        }
+      });
+
+      // Change & Input delegation
+      document.addEventListener('change', (e) => {
+        if (e.target.matches('[data-filter]')) {
+          state.filters[e.target.dataset.filter] = e.target.value;
+          render();
+        } else if (e.target.id === 'avatar-upload') {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.profileDraft.avatarUrl = reader.result;
+            render();
+          };
+          reader.readAsDataURL(file);
+        } else if (e.target.matches('[data-profile-field]')) {
+          state.profileDraft[e.target.dataset.profileField] = e.target.value;
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target.matches('[data-profile-field]')) {
+          state.profileDraft[e.target.dataset.profileField] = e.target.value;
+        } else if (e.target.matches('[data-prompt-key]')) {
+          state.profileDraft.prompts[e.target.dataset.promptKey] = e.target.value;
+        }
+      });
+
+      // Form submissions
+      document.addEventListener('submit', (e) => {
+        if (e.target.id === 'auth-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const isSignup = state.authModal === 'signup';
+          const email = (fd.get('email') || '').toString().trim();
+          const password = (fd.get('password') || '').toString();
+
+          if (isSignup) {
+            const name = (fd.get('name') || '').toString().trim();
+            const roll = (fd.get('rollNumber') || '').toString().trim();
+            if (name.length < 2) {
+              state.authError = 'Please enter your full name.';
+              return render();
+            }
+            if (!email.includes('@')) {
+              state.authError = 'Please enter a valid DDU or student email.';
+              return render();
+            }
+            if (roll.length < 6) {
+              state.authError = 'Enter your DDU/IET Roll Number (at least 6 characters).';
+              return render();
+            }
+            if (password.length < 6) {
+              state.authError = 'Password must be at least 6 characters.';
+              return render();
+            }
+            state.currentUser = {
+              ...state.currentUser,
+              name,
+              email,
+              rollNumber: roll.toUpperCase(),
+              branch: fd.get('branch') || 'CSE',
+              year: fd.get('year') || '3rd Year',
+              intent: fd.get('intent') || 'Study/Project Buddy',
+              initials: getInitials(name),
+            };
+          } else {
+            if (!email.includes('@') || password.length < 4) {
+              state.authError = 'Enter your registered email and password.';
+              return render();
+            }
+          }
+
+          saveUser(state.currentUser);
+          state.profileDraft = JSON.parse(JSON.stringify(state.currentUser));
+          state.authModal = null;
+          state.authError = '';
+          state.isAuthenticated = true;
+          showToast(`Welcome to Twine.in.DDU, ${state.currentUser.name.split(' ')[0]}!`, 'success');
+          render();
+        } else if (e.target.id === 'chat-form') {
+          e.preventDefault();
+          const input = document.getElementById('chat-input');
+          if (!input || !input.value.trim()) return;
+          const text = input.value;
+          input.value = '';
+          sendMessage(state.activeMatchId, text);
+        } else if (e.target.id === 'profile-form') {
+          e.preventDefault();
+          state.profileDraft.initials = getInitials(state.profileDraft.name);
+          state.currentUser = JSON.parse(JSON.stringify(state.profileDraft));
+          saveUser(state.currentUser);
+          showToast('Profile updated and live on IET discovery!', 'success');
+          render();
+        } else if (e.target.id === 'report-form') {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const p = state.reportModal;
+          if (!p) return;
+          state.reports.unshift({
+            id: 'rep_' + Date.now(),
+            targetName: p.name,
+            reason: fd.get('reason') || 'Inappropriate behavior',
+            details: fd.get('details') || '',
+            createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          });
+          blockUser(p.id);
+          showToast(`Report submitted to IET Campus Safety. ${p.name} was blocked.`, 'success');
+          render();
+        }
+      });
+
+      // Keyboard shortcuts for Discovery Deck
+      document.addEventListener('keydown', (e) => {
+        if (!state.isAuthenticated || state.activeTab !== 'discover' || state.newMatchModal || state.reportModal) return;
+        const tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.key === 'ArrowLeft') handleSwipe('pass');
+        if (e.key === 'ArrowRight') handleSwipe('like');
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleSwipe('super');
+        }
+      });
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>
